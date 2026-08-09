@@ -8,6 +8,7 @@ import { AppSidebar } from "@/components/app-sidebar";
 import { SiteHeader } from "@/components/site-header";
 import DisposicionForm from "@/components/DisposicionForm";
 import { GradientCard } from "@/components/gradient-card";
+import Directorio from "@/components/Directorio";
 
 interface HomeClientProps {
   user: {
@@ -45,7 +46,9 @@ export default function HomeClient({ user }: HomeClientProps) {
           selectedDoc={selectedDoc}
         />
         <div className="flex flex-1 flex-col gap-4 p-4">
-          {activeMenu && subMenu === "archivo" && !selectedDoc ? (
+          {activeMenu === "directorio" ? (
+            <Directorio />
+          ) : activeMenu && subMenu === "archivo" && !selectedDoc ? (
             <div className="h-full flex flex-col">
               <button
                 onClick={() => { setSubMenu(null); setActiveMenu(null); }}
