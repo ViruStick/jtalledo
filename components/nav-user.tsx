@@ -111,7 +111,7 @@ export function NavUser({ user }: NavUserProps) {
             <DropdownMenuTrigger render={<div />}>
               <SidebarMenuButton
                 size="lg"
-                className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                className="cursor-pointer data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
               >
                 <Avatar className="size-8 rounded-lg">
                   <AvatarImage
@@ -138,7 +138,7 @@ export function NavUser({ user }: NavUserProps) {
               sideOffset={4}
             >
               <DropdownMenuGroup>
-                <DropdownMenuLabel className="p-0 font-normal">
+                <DropdownMenuLabel className="cursor-default p-0 font-normal">
                   <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                     <Avatar className="size-8 rounded-lg">
                       <AvatarImage
@@ -160,7 +160,10 @@ export function NavUser({ user }: NavUserProps) {
               </DropdownMenuGroup>
               {user.role === "admin" && (
                 <DropdownMenuGroup>
-                  <DropdownMenuItem onClick={() => router.push("/dashboard")}>
+                  <DropdownMenuItem
+                    className="cursor-pointer"
+                    onClick={() => router.push("/dashboard")}
+                  >
                     <HardDrive />
                     Centro Control
                   </DropdownMenuItem>
@@ -169,6 +172,7 @@ export function NavUser({ user }: NavUserProps) {
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem
+                  className="cursor-pointer"
                   onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
                 >
                   {mounted &&
@@ -182,13 +186,17 @@ export function NavUser({ user }: NavUserProps) {
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
-                <DropdownMenuItem onClick={openPicker}>
+                <DropdownMenuItem
+                  className="cursor-pointer"
+                  onClick={openPicker}
+                >
                   <FaCamera />
                   Cambiar avatar
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
               <DropdownMenuItem
+                className="cursor-pointer"
                 onClick={handleLogout}
                 disabled={loggingOut}
                 variant="destructive"

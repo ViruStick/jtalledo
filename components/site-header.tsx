@@ -1,9 +1,7 @@
-"use client"
+"use client";
 
-import { Separator } from "@/components/ui/separator"
-import {
-  SidebarTrigger,
-} from "@/components/ui/sidebar"
+import { Separator } from "@/components/ui/separator";
+import { SidebarTrigger } from "@/components/ui/sidebar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,15 +9,19 @@ import {
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb"
+} from "@/components/ui/breadcrumb";
 
 interface SiteHeaderProps {
-  activeMenu: string | null
-  subMenu: string | null
-  selectedDoc: string | null
+  activeMenu: string | null;
+  subMenu: string | null;
+  selectedDoc: string | null;
 }
 
-export function SiteHeader({ activeMenu, subMenu, selectedDoc }: SiteHeaderProps) {
+export function SiteHeader({
+  activeMenu,
+  subMenu,
+  selectedDoc,
+}: SiteHeaderProps) {
   const menuLabels: Record<string, string> = {
     disposiciones: "Disposiciones",
     requerimientos: "Requerimientos",
@@ -28,15 +30,15 @@ export function SiteHeader({ activeMenu, subMenu, selectedDoc }: SiteHeaderProps
     declaraciones: "Declaraciones",
     oficios: "Oficios",
     directorio: "Directorio",
-  }
+  };
 
   const subMenuLabels: Record<string, string> = {
     archivo: "Archivo",
-  }
+  };
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
-      <SidebarTrigger className="-ml-1" />
+      <SidebarTrigger className="cursor-pointer -ml-1" />
       <Separator orientation="vertical" className="mr-2 h-4" />
       <Breadcrumb>
         <BreadcrumbList>
@@ -47,7 +49,9 @@ export function SiteHeader({ activeMenu, subMenu, selectedDoc }: SiteHeaderProps
             <>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbPage>{menuLabels[activeMenu] || activeMenu}</BreadcrumbPage>
+                <BreadcrumbPage className="cursor-default">
+                  {menuLabels[activeMenu] || activeMenu}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </>
           )}
@@ -55,7 +59,9 @@ export function SiteHeader({ activeMenu, subMenu, selectedDoc }: SiteHeaderProps
             <>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbPage>{subMenuLabels[subMenu] || subMenu}</BreadcrumbPage>
+                <BreadcrumbPage>
+                  {subMenuLabels[subMenu] || subMenu}
+                </BreadcrumbPage>
               </BreadcrumbItem>
             </>
           )}
@@ -78,5 +84,5 @@ export function SiteHeader({ activeMenu, subMenu, selectedDoc }: SiteHeaderProps
         </BreadcrumbList>
       </Breadcrumb>
     </header>
-  )
+  );
 }

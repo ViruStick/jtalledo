@@ -119,6 +119,7 @@ export function AppSidebar({
                 <SidebarMenuItem>
                   <CollapsibleTrigger render={<div />} nativeButton={false}>
                     <SidebarMenuButton
+                      className="cursor-pointer"
                       isActive={activeMenu === "disposiciones"}
                       tooltip="Disposiciones"
                     >
@@ -160,6 +161,7 @@ export function AppSidebar({
                 <SidebarMenuItem>
                   <CollapsibleTrigger render={<div />} nativeButton={false}>
                     <SidebarMenuButton
+                      className="cursor-pointer"
                       isActive={activeMenu === "requerimientos"}
                       tooltip="Requerimientos"
                     >
@@ -172,6 +174,7 @@ export function AppSidebar({
                       {menuRequerimientos.map((item) => (
                         <SidebarMenuSubItem key={item}>
                           <SidebarMenuSubButton
+                            className="cursor-pointer"
                             isActive={subMenu === item.toLowerCase()}
                             onClick={() => {
                               setSubMenu(item.toLowerCase());
@@ -190,6 +193,7 @@ export function AppSidebar({
 
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className="cursor-pointer"
                   isActive={activeMenu === "providencias"}
                   onClick={() => {
                     setActiveMenu("providencias");
@@ -206,6 +210,7 @@ export function AppSidebar({
 
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className="cursor-pointer"
                   isActive={activeMenu === "actas"}
                   onClick={() => {
                     setActiveMenu("actas");
@@ -222,6 +227,7 @@ export function AppSidebar({
 
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className="cursor-pointer"
                   isActive={activeMenu === "declaraciones"}
                   onClick={() => {
                     setActiveMenu("declaraciones");
@@ -238,6 +244,7 @@ export function AppSidebar({
 
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className="cursor-pointer"
                   isActive={activeMenu === "oficios"}
                   onClick={() => {
                     setActiveMenu("oficios");
@@ -254,6 +261,7 @@ export function AppSidebar({
 
               <SidebarMenuItem>
                 <SidebarMenuButton
+                  className="cursor-pointer"
                   isActive={activeMenu === "directorio"}
                   onClick={() => {
                     setActiveMenu("directorio");
