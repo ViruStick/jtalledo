@@ -47,7 +47,7 @@ export default function HomeClient({ user }: HomeClientProps) {
         />
         <div className="flex flex-1 flex-col gap-4 p-4">
           {activeMenu === "directorio" ? (
-            <Directorio />
+            <Directorio canManage={user.role === "admin"} />
           ) : activeMenu && subMenu === "archivo" && !selectedDoc ? (
             <div className="h-full flex flex-col">
               <button

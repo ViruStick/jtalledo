@@ -85,3 +85,45 @@ export async function crearRegistroDirectorio(
 
   return rows[0] as DirectorioRegistro;
 }
+
+export async function actualizarRegistroDirectorio(
+  id: string,
+  registro: NuevoDirectorioRegistro,
+): Promise<DirectorioRegistro | null> {
+  const sql = getNeonSql();
+  const rows = await sql`
+    UPDATE directorio
+    SET
+      empresa = ${registro.empresa},
+      proveedor = ${registro.proveedor},
+      direccion_fisica = ${registro.direccionFisica || null},
+      web = ${registro.web || null},
+      correo_electronico = ${registro.correoElectronico || null},
+      numero = ${registro.numero || null},
+      otros = ${registro.otros || null}
+    WHERE id = ${id}
+    RETURNING
+      id::text AS id,
+      empresa,
+      proveedor,
+      COALESCE(direccion_fisica, '') AS "direccionFisica",
+      COALESCE(web, '') AS web,
+      COALESCE(correo_electronico, '') AS "correoElectronico",
+      COALESCE(numero, '') AS numero,
+      COALESCE(otros, '') AS otros,
+      created_at::text AS "createdAt"
+  `;
+
+  return (rows[0] as DirectorioRegistro | undefined) ?? null;
+}
+
+export async function eliminarRegistroDirectorio(id: string): Promise<boolean> {
+  const sql = getNeonSql();
+  const rows = await sql`
+    DELETE FROM directorio
+    WHERE id = ${id}
+    RETURNING id
+  `;
+
+  return rows.length > 0;
+}
