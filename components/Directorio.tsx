@@ -283,7 +283,7 @@ export default function Directorio({ canManage }: DirectorioProps) {
           {filtrados.map((registro) => (
             <Card
               key={registro.id}
-              className="h-fit bg-gray-100 dark:bg-black border ring-0"
+              className="h-auto bg-gray-100 dark:bg-black border ring-0"
             >
               <CardHeader>
                 <div className="flex items-start justify-between gap-3">
@@ -295,35 +295,37 @@ export default function Directorio({ canManage }: DirectorioProps) {
                   </span>
                 </div>
               </CardHeader>
-              <CardContent className="space-y-3 text-sm">
-                <Dato
-                  icon={MapPin}
-                  texto={registro.direccionFisica}
-                  fallback="Sin dirección física"
-                />
-                <Dato
-                  icon={Globe2}
-                  texto={registro.web}
-                  fallback="Sin pagina web"
-                  enlace
-                />
-                <Dato
-                  icon={Mail}
-                  texto={registro.correoElectronico}
-                  fallback="Sin correo electrónico"
-                  correo
-                />
-                <Dato
-                  icon={Phone}
-                  texto={registro.numero}
-                  fallback="Sin número"
-                />
+              <CardContent className="space-y-3 text-sm h-full flex flex-col justify-between">
+                <div className="space-y-3">
+                  <Dato
+                    icon={MapPin}
+                    texto={registro.direccionFisica}
+                    fallback="Sin dirección física"
+                  />
+                  <Dato
+                    icon={Globe2}
+                    texto={registro.web}
+                    fallback="Sin pagina web"
+                    enlace
+                  />
+                  <Dato
+                    icon={Mail}
+                    texto={registro.correoElectronico}
+                    fallback="Sin correo electrónico"
+                    correo
+                  />
+                  <Dato
+                    icon={Phone}
+                    texto={registro.numero}
+                    fallback="Sin número"
+                  />
+                </div>
                 {registro.otros && (
                   <div className="rounded-xl bg-muted/60 p-3">
                     <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Otros
+                      Otros datos
                     </p>
-                    <p className="line-clamp-4 overflow-hidden whitespace-pre-wrap wrap-break-word">
+                    <p className="h-40 line-clamp-4 overflow-y-auto whitespace-pre-wrap wrap-break-word">
                       {registro.otros}
                     </p>
                   </div>
