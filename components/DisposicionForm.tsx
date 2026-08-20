@@ -36,6 +36,7 @@ interface Template {
 
 interface DisposicionFormProps {
   templateSubdir: string;
+  templateId?: string;
   title?: string;
   userName: string;
   onBack?: () => void;
@@ -43,6 +44,7 @@ interface DisposicionFormProps {
 
 export default function DisposicionForm({
   templateSubdir,
+  templateId,
   title,
   userName,
   onBack,
@@ -83,7 +85,16 @@ export default function DisposicionForm({
       .then((res) => res.json())
       .then((data) => {
         if (data.templates && data.templates.length > 0) {
-          const t = data.templates[0];
+          const t = templateId
+            ? data.templates.find((item: Template) => item.id === templateId)
+            : data.templates[0];
+
+          if (!t) {
+            setTemplate(null);
+            setError("No se encontró la plantilla seleccionada");
+            return;
+          }
+
           setTemplate(t);
           const initial: Record<string, string> = {};
           t.markers.forEach((m: string) => {
@@ -97,7 +108,7 @@ export default function DisposicionForm({
       })
       .catch(() => setError("Error al cargar la plantilla"))
       .finally(() => setFetching(false));
-  }, [templateSubdir]);
+  }, [templateId, templateSubdir]);
 
   const handleChange = (marker: string, value: string) => {
     setFormData((prev) => ({ ...prev, [marker]: value }));
@@ -137,9 +148,13 @@ export default function DisposicionForm({
       const a = document.createElement("a");
       a.href = url;
       const sanitize = (s: string) => s.replace(/[/\\:*?"<>|]/g, "-");
-      const parts = [formData.Carpeta_fiscal, formData.Delito, userName].filter(
+      const documentDetails = [formData.Carpeta_fiscal, formData.Delito].filter(
         Boolean,
       );
+      const parts = [
+        ...(documentDetails.length > 0 ? documentDetails : [title]),
+        userName,
+      ].filter((part): part is string => Boolean(part));
       a.download = parts.map(sanitize).join("-").trim() + ".docx";
       document.body.appendChild(a);
       a.click();

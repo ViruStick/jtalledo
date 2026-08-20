@@ -132,6 +132,7 @@ export function AppSidebar({
                       {menuDisposiciones.map((item) => (
                         <SidebarMenuSubItem key={item}>
                           <SidebarMenuSubButton
+                            className="cursor-pointer"
                             isActive={subMenu === item.toLowerCase()}
                             onClick={() => {
                               setSubMenu(item.toLowerCase());

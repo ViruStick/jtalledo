@@ -26,6 +26,14 @@ export default function HomeClient({ user }: HomeClientProps) {
 
   const templateMapping: Record<string, string> = {
     Archivo: "disposiciones/archivo",
+    "Oficio LSC + Carta de autorización": "oficios",
+    "Oficio LSC + Resolución": "oficios",
+  };
+
+  const templateIdMapping: Record<string, string> = {
+    "Oficio LSC + Carta de autorización":
+      "oficios/OFICIO LSC + CARTA DE AUTORIZACIÓN",
+    "Oficio LSC + Resolución": "oficios/OFICIO LSC + RESOLUCION",
   };
 
   return (
@@ -48,6 +56,39 @@ export default function HomeClient({ user }: HomeClientProps) {
         <div className="flex flex-1 flex-col gap-4 p-4">
           {activeMenu === "directorio" ? (
             <Directorio canManage={user.role === "admin"} />
+          ) : activeMenu === "oficios" && !selectedDoc ? (
+            <div className="h-full flex flex-col">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  "Oficio LSC + Carta de autorización",
+                  "Oficio LSC + Resolución",
+                ].map((item) => (
+                  <GradientCard key={item} onClick={() => setSelectedDoc(item)}>
+                    {item}
+                  </GradientCard>
+                ))}
+              </div>
+            </div>
+          ) : activeMenu === "oficios" && selectedDoc ? (
+            <div className="h-full flex flex-col">
+              <button
+                onClick={() => setSelectedDoc(null)}
+                className="self-start flex items-center gap-1 text-sm mb-4 cursor-pointer"
+              >
+                <MdOutlineKeyboardArrowLeft />
+                <p>Atrás</p>
+              </button>
+              <DisposicionForm
+                templateSubdir={templateMapping[selectedDoc]}
+                templateId={templateIdMapping[selectedDoc]}
+                title={selectedDoc}
+                userName={user.name}
+                onBack={() => {
+                  setSelectedDoc(null);
+                  setActiveMenu(null);
+                }}
+              />
+            </div>
           ) : activeMenu && subMenu === "archivo" && !selectedDoc ? (
             <div className="h-full flex flex-col">
               <button

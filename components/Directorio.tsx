@@ -11,6 +11,7 @@ import {
   Phone,
   Pencil,
   Trash2,
+  NotebookPen,
 } from "lucide-react";
 import { LuLoaderCircle } from "react-icons/lu";
 import { toast } from "sonner";
@@ -321,13 +322,18 @@ export default function Directorio({ canManage }: DirectorioProps) {
                   />
                 </div>
                 {registro.otros && (
-                  <div className="rounded-xl bg-muted/60 p-3">
-                    <p className="mb-1 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Otros datos
-                    </p>
-                    <p className="h-40 line-clamp-4 overflow-y-auto whitespace-pre-wrap wrap-break-word">
-                      {registro.otros}
-                    </p>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center gap-2">
+                      <NotebookPen className="size-4 text-zinc-600 dark:text-zinc-400" />
+                      <p className="text-sm font-medium tracking-wide text-muted-foreground">
+                        Otros datos
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-white/80 dark:bg-zinc-900/80 p-3">
+                      <p className="h-40 line-clamp-4 overflow-y-auto whitespace-pre-wrap wrap-break-word">
+                        {registro.otros}
+                      </p>
+                    </div>
                   </div>
                 )}
               </CardContent>
