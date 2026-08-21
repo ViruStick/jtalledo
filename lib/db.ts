@@ -93,6 +93,11 @@ export async function findUserByUsername(
   return users.find((u) => u.username === username);
 }
 
+export async function findUserById(id: string): Promise<User | undefined> {
+  const users = await getUsersData();
+  return users.find((user) => user.id === id);
+}
+
 export async function createUser(
   username: string,
   password: string,

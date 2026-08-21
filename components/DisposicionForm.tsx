@@ -35,7 +35,10 @@ interface Template {
 }
 
 interface DisposicionFormProps {
-  templateSubdir: string;
+  menuId: string;
+  submenuId: string;
+  buttonId: string;
+  despachoId?: string;
   templateId?: string;
   title?: string;
   userName: string;
@@ -43,7 +46,10 @@ interface DisposicionFormProps {
 }
 
 export default function DisposicionForm({
-  templateSubdir,
+  menuId,
+  submenuId,
+  buttonId,
+  despachoId,
   templateId,
   title,
   userName,
@@ -81,7 +87,14 @@ export default function DisposicionForm({
     setFetching(true);
     setError(null);
     setFormData({});
-    fetch(`/api/templates?path=${encodeURIComponent(templateSubdir)}`)
+    const params = new URLSearchParams({
+      menu: menuId,
+      submenu: submenuId,
+      button: buttonId,
+    });
+    if (despachoId) params.set("despacho", despachoId);
+
+    fetch(`/api/templates?${params.toString()}`)
       .then((res) => res.json())
       .then((data) => {
         if (data.templates && data.templates.length > 0) {
@@ -108,7 +121,7 @@ export default function DisposicionForm({
       })
       .catch(() => setError("Error al cargar la plantilla"))
       .finally(() => setFetching(false));
-  }, [templateId, templateSubdir]);
+  }, [buttonId, despachoId, menuId, submenuId, templateId]);
 
   const handleChange = (marker: string, value: string) => {
     setFormData((prev) => ({ ...prev, [marker]: value }));
@@ -133,7 +146,11 @@ export default function DisposicionForm({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          templatePath: template!.path,
+          templateId: template!.id,
+          menu: menuId,
+          submenu: submenuId,
+          button: buttonId,
+          despacho: despachoId,
           formData,
         }),
       });

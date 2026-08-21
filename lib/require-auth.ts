@@ -6,6 +6,7 @@ export interface AuthTokenPayload {
   name: string;
   username: string;
   role: "admin" | "user";
+  despachoFiscal?: string;
 }
 
 export function requireAuth(request: NextRequest): AuthTokenPayload {

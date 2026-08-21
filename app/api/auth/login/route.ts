@@ -82,6 +82,7 @@ export async function POST(request: NextRequest) {
       name: user.name,
       username: user.username,
       role: user.role,
+      despachoFiscal: user.despachoFiscal,
     });
 
     const response = NextResponse.json({
@@ -90,6 +91,7 @@ export async function POST(request: NextRequest) {
         name: user.name,
         username: user.username,
         role: user.role,
+        despachoFiscal: user.despachoFiscal,
       },
     });
 

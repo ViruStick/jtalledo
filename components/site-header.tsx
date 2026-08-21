@@ -10,31 +10,38 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import {
+  getTemplateMenu,
+  getTemplateSubMenu,
+} from "@/lib/template-navigation";
 
 interface SiteHeaderProps {
   activeMenu: string | null;
   subMenu: string | null;
   selectedDoc: string | null;
+  onHomeClick: () => void;
+  onMenuClick: () => void;
+  onSubMenuClick: () => void;
 }
 
 export function SiteHeader({
   activeMenu,
   subMenu,
   selectedDoc,
+  onHomeClick,
+  onMenuClick,
+  onSubMenuClick,
 }: SiteHeaderProps) {
-  const menuLabels: Record<string, string> = {
-    disposiciones: "Disposiciones",
-    requerimientos: "Requerimientos",
-    providencias: "Providencias",
-    actas: "Actas",
-    declaraciones: "Declaraciones",
-    oficios: "Oficios",
-    directorio: "Directorio",
-  };
-
-  const subMenuLabels: Record<string, string> = {
-    archivo: "Archivo",
-  };
+  const menuLabel =
+    activeMenu === "directorio"
+      ? "Directorio"
+      : activeMenu
+        ? getTemplateMenu(activeMenu)?.label || activeMenu
+        : "";
+  const subMenuLabel =
+    activeMenu && subMenu
+      ? getTemplateSubMenu(activeMenu, subMenu)?.label || subMenu
+      : "";
 
   return (
     <header className="flex h-16 shrink-0 items-center gap-2 border-b px-4">
@@ -43,15 +50,25 @@ export function SiteHeader({
       <Breadcrumb>
         <BreadcrumbList>
           <BreadcrumbItem className="hidden md:block">
-            <BreadcrumbLink href="/home">Inicio</BreadcrumbLink>
+            <BreadcrumbLink
+              render={<button type="button" />}
+              onClick={onHomeClick}
+              className="cursor-pointer"
+            >
+              Inicio
+            </BreadcrumbLink>
           </BreadcrumbItem>
           {activeMenu && (
             <>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbPage className="cursor-default">
-                  {menuLabels[activeMenu] || activeMenu}
-                </BreadcrumbPage>
+                <BreadcrumbLink
+                  render={<button type="button" />}
+                  onClick={onMenuClick}
+                  className="cursor-pointer"
+                >
+                  {menuLabel}
+                </BreadcrumbLink>
               </BreadcrumbItem>
             </>
           )}
@@ -59,9 +76,13 @@ export function SiteHeader({
             <>
               <BreadcrumbSeparator className="hidden md:block" />
               <BreadcrumbItem className="hidden md:block">
-                <BreadcrumbPage>
-                  {subMenuLabels[subMenu] || subMenu}
-                </BreadcrumbPage>
+                <BreadcrumbLink
+                  render={<button type="button" />}
+                  onClick={onSubMenuClick}
+                  className="cursor-pointer"
+                >
+                  {subMenuLabel}
+                </BreadcrumbLink>
               </BreadcrumbItem>
             </>
           )}

@@ -324,8 +324,8 @@ export default function Directorio({ canManage }: DirectorioProps) {
                 {registro.otros && (
                   <div className="flex flex-col gap-2">
                     <div className="flex items-center gap-2">
-                      <NotebookPen className="size-4 text-zinc-600 dark:text-zinc-400" />
-                      <p className="text-sm font-medium tracking-wide text-muted-foreground">
+                      <NotebookPen className="size-4 text-zinc-500 dark:text-zinc-400" />
+                      <p className="text-sm text-muted-foreground">
                         Otros datos
                       </p>
                     </div>

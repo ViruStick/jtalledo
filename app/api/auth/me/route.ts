@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
         username: user.username,
         role: user.role,
         avatar: user.avatar,
+        despachoFiscal: user.despachoFiscal,
       },
     });
   } catch {

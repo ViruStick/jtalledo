@@ -1,27 +1,68 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireAuth, AuthError } from "@/lib/require-auth";
-import { scanTemplates } from "@/lib/templates";
+import { requireAuth } from "@/lib/require-auth";
+import { scanTemplatesForContext } from "@/lib/templates";
 import { selectOptions } from "@/lib/select-options";
+import {
+  resolveTemplateContext,
+  TemplateAccessError,
+} from "@/lib/template-access";
 
 export async function GET(request: NextRequest) {
+  let auth;
   try {
-    requireAuth(request);
+    auth = requireAuth(request);
   } catch {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 });
   }
 
-  const subdir = request.nextUrl.searchParams.get("path") || undefined;
-  const templates = scanTemplates(subdir);
+  try {
+    const menuId = request.nextUrl.searchParams.get("menu") || "";
+    const submenuId = request.nextUrl.searchParams.get("submenu") || "";
+    const buttonId = request.nextUrl.searchParams.get("button") || "";
+    const requestedDespachoId =
+      request.nextUrl.searchParams.get("despacho") || undefined;
+    const context = await resolveTemplateContext(
+      auth,
+      menuId,
+      submenuId,
+      buttonId,
+      requestedDespachoId,
+    );
+    const templates = scanTemplatesForContext(
+      context.despachoId,
+      context.menuId,
+      context.submenuId,
+      context.buttonId,
+    );
 
-  const enriched = templates.map((t) => {
-    const markerOptions: Record<string, { label: string; fill: Record<string, string> }[]> = {};
-    for (const marker of t.markers) {
-      if (selectOptions[marker]) {
-        markerOptions[marker] = selectOptions[marker];
+    const enriched = templates.map((t) => {
+      const markerOptions: Record<
+        string,
+        { label: string; fill: Record<string, string> }[]
+      > = {};
+      for (const marker of t.markers) {
+        if (selectOptions[marker]) {
+          markerOptions[marker] = selectOptions[marker];
+        }
       }
-    }
-    return { ...t, markerOptions: Object.keys(markerOptions).length > 0 ? markerOptions : undefined };
-  });
+      return {
+        ...t,
+        markerOptions:
+          Object.keys(markerOptions).length > 0 ? markerOptions : undefined,
+      };
+    });
 
-  return NextResponse.json({ templates: enriched });
+    return NextResponse.json({ templates: enriched });
+  } catch (error) {
+    if (error instanceof TemplateAccessError) {
+      return NextResponse.json(
+        { error: error.message },
+        { status: error.statusCode },
+      );
+    }
+    return NextResponse.json(
+      { error: "Error al cargar las plantillas" },
+      { status: 500 },
+    );
+  }
 }

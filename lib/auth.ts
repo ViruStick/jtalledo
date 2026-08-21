@@ -22,17 +22,19 @@ export function generateToken(payload: {
   name: string;
   username: string;
   role: string;
+  despachoFiscal?: string;
 }): string {
   return jwt.sign(payload, getJwtSecret(), { expiresIn: "24h" });
 }
 
 export function verifyToken(
   token: string
-): { id: string; name: string; username: string; role: string } {
+): { id: string; name: string; username: string; role: string; despachoFiscal?: string } {
   return jwt.verify(token, getJwtSecret()) as {
     id: string;
     name: string;
     username: string;
     role: string;
+    despachoFiscal?: string;
   };
 }

@@ -33,30 +33,16 @@ import { HiOutlineDocumentText } from "react-icons/hi2";
 import { BsClipboard2Check } from "react-icons/bs";
 import { FaUserGroup } from "react-icons/fa6";
 import { Monitor } from "lucide-react";
+import { TEMPLATE_MENUS } from "@/lib/template-navigation";
 
-const menuDisposiciones = [
-  "Apertura",
-  "Ampliación",
-  "Formalización",
-  "Conclusión",
-  "Archivo",
-  "Elevación de actuados",
-  "Derivación",
-  "Acumulación",
-  "Impulso",
-];
-
-const menuRequerimientos = [
-  "Detención preliminar",
-  "Prisión preventiva",
-  "Prolongación de prisión preventiva",
-  "Levantamiento del secreto de las comunicaciones",
-  "Levantamiento del secreto bancario",
-  "Acusación",
-  "Sobreseimiento",
-  "Terminación anticipada",
-  "Conclusión anticipada",
-];
+const menuIcons: Record<string, React.ElementType> = {
+  disposiciones: HiOutlineDocumentText,
+  requerimientos: MdOutlinePendingActions,
+  providencias: MdOutlineNoteAdd,
+  actas: BsClipboard2Check,
+  declaraciones: MdOutlineDescription,
+  oficios: MdOutlineContactMail,
+};
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
   activeMenu: string | null;
@@ -106,159 +92,76 @@ export function AppSidebar({
           <SidebarGroupLabel>Navegación</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <Collapsible
-                open={activeMenu === "disposiciones"}
-                onOpenChange={(open) => {
-                  if (open) {
-                    setActiveMenu("disposiciones");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                  }
-                }}
-              >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger render={<div />} nativeButton={false}>
-                    <SidebarMenuButton
-                      className="cursor-pointer"
-                      isActive={activeMenu === "disposiciones"}
-                      tooltip="Disposiciones"
-                    >
-                      <HiOutlineDocumentText />
-                      <span>Disposiciones</span>
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {menuDisposiciones.map((item) => (
-                        <SidebarMenuSubItem key={item}>
-                          <SidebarMenuSubButton
-                            className="cursor-pointer"
-                            isActive={subMenu === item.toLowerCase()}
-                            onClick={() => {
-                              setSubMenu(item.toLowerCase());
-                              setSelectedDoc(null);
-                              if (isMobile) setOpenMobile(false);
-                            }}
-                          >
-                            <span>{item}</span>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
+              {TEMPLATE_MENUS.map((menu) => {
+                const Icon = menuIcons[menu.id];
 
-              <Collapsible
-                open={activeMenu === "requerimientos"}
-                onOpenChange={(open) => {
-                  if (open) {
-                    setActiveMenu("requerimientos");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                  }
-                }}
-              >
-                <SidebarMenuItem>
-                  <CollapsibleTrigger render={<div />} nativeButton={false}>
-                    <SidebarMenuButton
-                      className="cursor-pointer"
-                      isActive={activeMenu === "requerimientos"}
-                      tooltip="Requerimientos"
-                    >
-                      <MdOutlinePendingActions />
-                      <span>Requerimientos</span>
-                    </SidebarMenuButton>
-                  </CollapsibleTrigger>
-                  <CollapsibleContent>
-                    <SidebarMenuSub>
-                      {menuRequerimientos.map((item) => (
-                        <SidebarMenuSubItem key={item}>
-                          <SidebarMenuSubButton
-                            className="cursor-pointer"
-                            isActive={subMenu === item.toLowerCase()}
-                            onClick={() => {
-                              setSubMenu(item.toLowerCase());
-                              setSelectedDoc(null);
-                              if (isMobile) setOpenMobile(false);
-                            }}
-                          >
-                            <span>{item}</span>
-                          </SidebarMenuSubButton>
-                        </SidebarMenuSubItem>
-                      ))}
-                    </SidebarMenuSub>
-                  </CollapsibleContent>
-                </SidebarMenuItem>
-              </Collapsible>
+                if (menu.submenus.length === 0) {
+                  return (
+                    <SidebarMenuItem key={menu.id}>
+                      <SidebarMenuButton
+                        className="cursor-pointer"
+                        isActive={activeMenu === menu.id}
+                        onClick={() => {
+                          setActiveMenu(menu.id);
+                          setSubMenu(null);
+                          setSelectedDoc(null);
+                          if (isMobile) setOpenMobile(false);
+                        }}
+                        tooltip={menu.label}
+                      >
+                        <Icon />
+                        <span>{menu.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  );
+                }
 
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  className="cursor-pointer"
-                  isActive={activeMenu === "providencias"}
-                  onClick={() => {
-                    setActiveMenu("providencias");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                    if (isMobile) setOpenMobile(false);
-                  }}
-                  tooltip="Providencias"
-                >
-                  <MdOutlineNoteAdd />
-                  <span>Providencias</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  className="cursor-pointer"
-                  isActive={activeMenu === "actas"}
-                  onClick={() => {
-                    setActiveMenu("actas");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                    if (isMobile) setOpenMobile(false);
-                  }}
-                  tooltip="Actas"
-                >
-                  <BsClipboard2Check />
-                  <span>Actas</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  className="cursor-pointer"
-                  isActive={activeMenu === "declaraciones"}
-                  onClick={() => {
-                    setActiveMenu("declaraciones");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                    if (isMobile) setOpenMobile(false);
-                  }}
-                  tooltip="Declaraciones"
-                >
-                  <MdOutlineDescription />
-                  <span>Declaraciones</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton
-                  className="cursor-pointer"
-                  isActive={activeMenu === "oficios"}
-                  onClick={() => {
-                    setActiveMenu("oficios");
-                    setSubMenu(null);
-                    setSelectedDoc(null);
-                    if (isMobile) setOpenMobile(false);
-                  }}
-                  tooltip="Oficios"
-                >
-                  <MdOutlineContactMail />
-                  <span>Oficios</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
+                return (
+                  <Collapsible
+                    key={menu.id}
+                    open={activeMenu === menu.id}
+                    onOpenChange={(open) => {
+                      if (open) {
+                        setActiveMenu(menu.id);
+                        setSubMenu(null);
+                        setSelectedDoc(null);
+                      }
+                    }}
+                  >
+                    <SidebarMenuItem>
+                      <CollapsibleTrigger render={<div />} nativeButton={false}>
+                        <SidebarMenuButton
+                          className="cursor-pointer"
+                          isActive={activeMenu === menu.id}
+                          tooltip={menu.label}
+                        >
+                          <Icon />
+                          <span>{menu.label}</span>
+                        </SidebarMenuButton>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent>
+                        <SidebarMenuSub>
+                          {menu.submenus.map((submenu) => (
+                            <SidebarMenuSubItem key={submenu.id}>
+                              <SidebarMenuSubButton
+                                className="cursor-pointer"
+                                isActive={subMenu === submenu.id}
+                                onClick={() => {
+                                  setSubMenu(submenu.id);
+                                  setSelectedDoc(null);
+                                  if (isMobile) setOpenMobile(false);
+                                }}
+                              >
+                                <span>{submenu.label}</span>
+                              </SidebarMenuSubButton>
+                            </SidebarMenuSubItem>
+                          ))}
+                        </SidebarMenuSub>
+                      </CollapsibleContent>
+                    </SidebarMenuItem>
+                  </Collapsible>
+                );
+              })}
 
               <SidebarMenuItem>
                 <SidebarMenuButton
