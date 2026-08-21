@@ -8,6 +8,5 @@ compartidos/disposiciones/archivo/archivo/Plantilla común.docx
 compartidos/oficios/oficio-lsc/resolucion/Oficio común.docx
 ```
 
-Las carpetas antiguas `templates/disposiciones/archivo` y `templates/oficios`
-se mantienen temporalmente como plantillas compartidas para conservar el
-funcionamiento actual mientras los documentos se clasifican por despacho.
+Usa esta carpeta solamente cuando un mismo Word deba aparecer en todos los
+despachos. Las plantillas exclusivas deben colocarse en `templates/despachos`.

@@ -5,23 +5,6 @@ import path from "path";
 
 const TEMPLATES_ROOT = path.join(process.cwd(), "templates");
 
-const LEGACY_TEMPLATE_SOURCES: Record<
-  string,
-  { directory: string; name?: string }
-> = {
-  "disposiciones/archivo/archivo": {
-    directory: "disposiciones/archivo",
-  },
-  "oficios/oficio-lsc/carta-autorizacion": {
-    directory: "oficios",
-    name: "OFICIO LSC + CARTA DE AUTORIZACIÓN",
-  },
-  "oficios/oficio-lsc/resolucion": {
-    directory: "oficios",
-    name: "OFICIO LSC + RESOLUCION",
-  },
-};
-
 export interface TemplateInfo {
   id: string;
   name: string;
@@ -94,19 +77,9 @@ export function scanTemplatesForContext(
     `compartidos/${contextPath}`,
   ];
 
-  const legacySource = LEGACY_TEMPLATE_SOURCES[contextPath];
-  if (legacySource) directories.push(legacySource.directory);
-
   const templates = directories.flatMap((directory) => scanTemplates(directory));
-  const uniqueTemplates = Array.from(
+  return Array.from(
     new Map(templates.map((template) => [template.id, template])).values(),
-  );
-
-  if (!legacySource?.name) return uniqueTemplates;
-  return uniqueTemplates.filter(
-    (template) =>
-      !template.path.startsWith(`${legacySource.directory}/`) ||
-      template.name === legacySource.name,
   );
 }
 

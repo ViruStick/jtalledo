@@ -14,6 +14,24 @@ despachos/primera-fiscalia-1/oficios/oficio-lsc/carta-autorizacion/Mi oficio.doc
 despachos/segunda-fiscalia-2/oficios/oficio-lsc/resolucion/Otro oficio.docx
 ```
 
+Distribución actual:
+
+```text
+despachos/
+├── unidad-fiscal-nacional/
+│   └── disposiciones/
+│       └── archivo/
+│           └── archivo/
+│               └── 8591-2024 ARCHIVO SUPLANTACION SI DECLARO NO HAY PERJUICIO - INCONCURRENCIA.docx
+└── primera-fiscalia-5/
+    └── oficios/
+        └── oficio-lsc/
+            ├── carta-autorizacion/
+            │   └── OFICIO LSC + CARTA DE AUTORIZACIÓN.docx
+            └── resolucion/
+                └── OFICIO LSC + RESOLUCION.docx
+```
+
 El botón se registra una sola vez en `lib/template-navigation.ts`. El nombre del
 archivo Word puede ser diferente para cada despacho, porque la relación se hace
 mediante la carpeta del botón.
