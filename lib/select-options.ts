@@ -1,9 +1,12 @@
+import { previoDelitoOptions } from "./previo-options";
+
 export interface SelectOption {
   label: string;
   fill: Record<string, string>;
 }
 
 export const selectOptions: Record<string, SelectOption[]> = {
+  DELITO: previoDelitoOptions,
   Delito: [
     {
       label: "1. Acceso ilícito",

@@ -20,7 +20,11 @@ export const TEMPLATE_MENUS: TemplateMenu[] = [
     id: "disposiciones",
     label: "Disposiciones",
     submenus: [
-      { id: "apertura", label: "Apertura", buttons: [] },
+      {
+        id: "apertura",
+        label: "Apertura",
+        buttons: [{ id: "previo", label: "Previo" }],
+      },
       { id: "ampliacion", label: "Ampliación", buttons: [] },
       { id: "formalizacion", label: "Formalización", buttons: [] },
       { id: "conclusion", label: "Conclusión", buttons: [] },

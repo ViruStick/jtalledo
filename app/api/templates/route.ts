@@ -3,6 +3,11 @@ import { requireAuth } from "@/lib/require-auth";
 import { scanTemplatesForContext } from "@/lib/templates";
 import { selectOptions } from "@/lib/select-options";
 import {
+  DATE_FORM_MARKERS,
+  HIDDEN_FORM_MARKERS,
+  READ_ONLY_INPUT_MARKERS,
+} from "@/lib/form-marker-config";
+import {
   resolveTemplateContext,
   TemplateAccessError,
 } from "@/lib/template-access";
@@ -47,6 +52,15 @@ export async function GET(request: NextRequest) {
       }
       return {
         ...t,
+        hiddenMarkers: t.markers.filter((marker) =>
+          HIDDEN_FORM_MARKERS.has(marker),
+        ),
+        readOnlyInputMarkers: t.markers.filter((marker) =>
+          READ_ONLY_INPUT_MARKERS.has(marker),
+        ),
+        dateMarkers: t.markers.filter((marker) =>
+          DATE_FORM_MARKERS.has(marker),
+        ),
         markerOptions:
           Object.keys(markerOptions).length > 0 ? markerOptions : undefined,
       };

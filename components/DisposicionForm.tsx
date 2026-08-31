@@ -13,6 +13,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { DatePickerField } from "@/components/date-picker-field";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -32,6 +33,9 @@ interface Template {
   path: string;
   markers: string[];
   markerOptions?: Record<string, SelectOption[]>;
+  hiddenMarkers?: string[];
+  readOnlyInputMarkers?: string[];
+  dateMarkers?: string[];
 }
 
 interface DisposicionFormProps {
@@ -57,6 +61,7 @@ export default function DisposicionForm({
 }: DisposicionFormProps) {
   const [template, setTemplate] = useState<Template | null>(null);
   const [formData, setFormData] = useState<Record<string, string>>({});
+  const [selectValues, setSelectValues] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -87,6 +92,7 @@ export default function DisposicionForm({
     setFetching(true);
     setError(null);
     setFormData({});
+    setSelectValues({});
     const params = new URLSearchParams({
       menu: menuId,
       submenu: submenuId,
@@ -134,6 +140,7 @@ export default function DisposicionForm({
   ) => {
     const option = options.find((o) => o.label === value);
     if (option) {
+      setSelectValues((prev) => ({ ...prev, [marker]: value }));
       setFormData((prev) => ({ ...prev, ...option.fill }));
     }
   };
@@ -215,6 +222,14 @@ export default function DisposicionForm({
   const selectMarkers = options
     ? new Set(Object.keys(options))
     : new Set<string>();
+  const hiddenMarkers = new Set(template.hiddenMarkers ?? []);
+  const readOnlyInputMarkers = new Set(
+    template.readOnlyInputMarkers ?? [],
+  );
+  const dateMarkers = new Set(template.dateMarkers ?? []);
+  const visibleMarkers = template.markers.filter(
+    (marker) => !hiddenMarkers.has(marker),
+  );
 
   return (
     <div className="h-[calc(100vh-10rem)] 2xl:h-[calc(100vh-12rem)] flex flex-col">
@@ -222,14 +237,19 @@ export default function DisposicionForm({
         {title || template.name}
       </h3>
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 p-4 rounded-4xl space-y-1 overflow-y-auto">
-        {template.markers.map((marker, index) => (
+        {visibleMarkers.map((marker, index) => (
           <div key={marker} className="flex flex-col gap-2">
             <Label className="font-semibold px-2">
               {index + 1}. {marker.replace(/_/g, " ")}
             </Label>
-            {selectMarkers.has(marker) ? (
-              <Select
+            {dateMarkers.has(marker) ? (
+              <DatePickerField
                 value={formData[marker] || ""}
+                onChange={(value) => handleChange(marker, value)}
+              />
+            ) : selectMarkers.has(marker) ? (
+              <Select
+                value={selectValues[marker] || ""}
                 onValueChange={(value) =>
                   handleSelect(marker, options![marker], value ?? "")
                 }
@@ -246,12 +266,20 @@ export default function DisposicionForm({
                 </SelectContent>
               </Select>
             ) : readOnlyMarkers.has(marker) ? (
-              <Textarea
-                readOnly
-                value={formData[marker] || ""}
-                rows={4}
-                className="resize-none cursor-default"
-              />
+              readOnlyInputMarkers.has(marker) ? (
+                <Input
+                  readOnly
+                  value={formData[marker] || ""}
+                  className="cursor-default"
+                />
+              ) : (
+                <Textarea
+                  readOnly
+                  value={formData[marker] || ""}
+                  rows={4}
+                  className="resize-none cursor-default"
+                />
+              )
             ) : (
               <Input
                 type="text"
@@ -303,6 +331,7 @@ export default function DisposicionForm({
             <Button
               onClick={() => {
                 setFormData({ ...initialDataRef.current });
+                setSelectValues({});
                 setShowSuccessDialog(false);
               }}
               className="cursor-pointer"
