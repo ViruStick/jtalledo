@@ -106,6 +106,17 @@ export const TEMPLATE_MENUS: TemplateMenu[] = [
       },
     ],
   },
+  {
+    id: "ufec",
+    label: "UFEC",
+    submenus: [
+      {
+        id: "acompanamiento-tecnico",
+        label: "Acompañamiento Técnico",
+        buttons: [],
+      },
+    ],
+  },
 ];
 
 export function getTemplateMenu(menuId: string): TemplateMenu | undefined {

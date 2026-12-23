@@ -32,7 +32,7 @@ import {
 import { HiOutlineDocumentText } from "react-icons/hi2";
 import { BsClipboard2Check } from "react-icons/bs";
 import { FaUserGroup } from "react-icons/fa6";
-import { Monitor } from "lucide-react";
+import { Monitor, Shield } from "lucide-react";
 import { TEMPLATE_MENUS } from "@/lib/template-navigation";
 
 const menuIcons: Record<string, React.ElementType> = {
@@ -42,6 +42,7 @@ const menuIcons: Record<string, React.ElementType> = {
   actas: BsClipboard2Check,
   declaraciones: MdOutlineDescription,
   oficios: MdOutlineContactMail,
+  ufec: Shield,
 };
 
 interface AppSidebarProps extends React.ComponentProps<typeof Sidebar> {
