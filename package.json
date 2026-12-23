@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "monitoreo:detectar": "node scripts/monitoreo-el-peruano.mjs",
+    "monitoreo:reporte": "node --env-file-if-exists=.env.local scripts/monitoreo-el-peruano.mjs --guardar",
+    "monitoreo:correo:prueba": "node --env-file-if-exists=.env.local scripts/monitoreo-el-peruano.mjs --correo-prueba"
   },
   "dependencies": {
     "@base-ui/react": "^1.6.0",
