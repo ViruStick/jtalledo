@@ -24,7 +24,21 @@ assert.equal(renderReportPdf(report).subarray(0, 5).toString(), "%PDF-");
 globalThis.fetch = async (url, options) => {
   assert.equal(url, "https://api.resend.com/emails");
   const payload = JSON.parse(options.body);
-  assert.match(payload.html, /<strong>6\. El agente comete el delito afectando activos/);
+  const escape = (text) => text.replace(/[&<>"']/g, (char) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[char],
+  );
+  const highlighted = (text) =>
+    `<strong style="font-weight:700;"><u style="text-decoration:underline;">${escape(text)}</u></strong>`;
+  for (const finding of report.hallazgos) {
+    for (const section of finding.disposiciones) {
+      const lines = [...section.parrafos, ...section.articulos.flatMap(({ parrafos }) => parrafos)];
+      for (const line of lines) {
+        const runs = finding.negritas?.[line] ?? [{ text: line }];
+        const expected = runs.map(({ bold, text }) => bold ? highlighted(text) : escape(text)).join("");
+        assert.ok(payload.html.includes(`<p style="margin:4px 0 8px;">${expected}</p>`));
+      }
+    }
+  }
   assert.doesNotMatch(payload.html, /Abrir PDF oficial|Ver publicación oficial/);
   assert.equal(payload.attachments[0].filename, "Monitoreo-UFEC-2026-11-08.pdf");
   assert.equal(Buffer.from(payload.attachments[0].content, "base64").subarray(0, 5).toString(), "%PDF-");

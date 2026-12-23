@@ -34,7 +34,9 @@ function detailHtml(sections, marks = {}) {
   if (!sections?.length) return "";
   const paragraphs = (lines) => lines.map((line) =>
     `<p style="margin:4px 0 8px;">${(marks[line] ?? [{ text: line }]).map((run) =>
-      run.bold ? `<strong>${escapeHtml(run.text)}</strong>` : escapeHtml(run.text),
+      run.bold
+        ? `<strong style="font-weight:700;"><u style="text-decoration:underline;">${escapeHtml(run.text)}</u></strong>`
+        : escapeHtml(run.text),
     ).join("")}</p>`,
   ).join("");
   return `<h3 style="margin:16px 0 8px;">Detalle por disposición</h3>${sections.map((section) => `
@@ -71,7 +73,7 @@ function reportHtml({ date, test, cards, pendingCount }) {
           <p style="margin:0;">${escapeHtml(date)} · ${cards.length} ${cards.length === 1 ? "publicación verificada" : "publicaciones verificadas"}</p>
         </div>
         <div style="background:#ffffff;border-radius:12px;padding:12px;">
-          <p style="margin:0 0 12px;">Descarga el detalle completo en el PDF adjunto.</p>
+          <p style="margin:0 0 12px;">El texto subrayado reproduce las negritas de El Peruano. También puedes descargar el reporte en PDF.</p>
           ${cards.join("")}
           ${pendingCount ? `<p style="margin:0;padding:12px;background:#fff7df;border-radius:8px;color:#713f12;">${pendingCount} documentos o consultas quedaron pendientes de revisión.</p>` : ""}
         </div>
