@@ -67,6 +67,23 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => entities[character]);
 }
 
+function detailHtml(sections) {
+  if (!sections?.length) return "";
+  const paragraphs = (lines) => lines.map((line) =>
+    `<p style="margin:4px 0 8px;">${escapeHtml(line)}</p>`,
+  ).join("");
+  return `<h3 style="margin:16px 0 8px;">Detalle por disposición</h3>${sections.map((section) => `
+    <div style="border-top:1px solid #cbd5e1;margin:12px 0;padding-top:8px;">
+      <p style="margin:0 0 6px;"><strong>${escapeHtml(section.encabezado)}</strong></p>
+      ${paragraphs(section.parrafos)}
+      ${section.articulos.map((article) => `
+        <div style="border-left:2px solid #cbd5e1;padding-left:10px;margin:10px 0;">
+          <p style="margin:0;"><strong>${escapeHtml(article.encabezado)}</strong></p>
+          ${paragraphs(article.parrafos)}
+        </div>`).join("")}
+    </div>`).join("")}`;
+}
+
 function publicationCard(finding, pdfUrl, hasAttachment) {
   const source = officialUrl(finding.url);
   const articles = finding.articulos_afectados_detectados?.join(", ");
@@ -81,6 +98,7 @@ function publicationCard(finding, pdfUrl, hasAttachment) {
       <p style="margin:0 0 14px;"><strong>Vigencia</strong> · ${escapeHtml(finding.vigencia || "Por verificar en el documento oficial")}</p>
       ${source ? `<a href="${escapeHtml(source)}" style="display:inline-block;padding:8px 12px;margin:0 8px 8px 0;background:#1d4ed8;color:#ffffff;border-radius:6px;text-decoration:none;">Ver publicación oficial</a>` : ""}
       ${pdfUrl ? `<a href="${escapeHtml(pdfUrl)}" style="display:inline-block;padding:8px 0;color:#1d4ed8;">Abrir PDF oficial${hasAttachment ? " (también adjunto)" : ""}</a>` : ""}
+      ${detailHtml(finding.disposiciones)}
     </div>`;
 }
 
@@ -103,6 +121,7 @@ function reportHtml({ date, test, cards, pendingCount }) {
 
 export async function sendReport(config, report, { test = false } = {}) {
   const { id, datos } = report;
+  if (!datos.hallazgos.length) return null;
   const attachments = [];
   let budget = maxPdfBytes;
   const entries = [];
@@ -126,6 +145,10 @@ export async function sendReport(config, report, { test = false } = {}) {
       `Vigencia: ${finding.vigencia || "Por verificar en el documento oficial"}`,
       `Fuente oficial: ${officialUrl(finding.url)}`,
       pdfUrl && `PDF oficial: ${pdfUrl}${attached ? " (adjunto)" : ""}`,
+      ...(finding.disposiciones ?? []).flatMap(({ encabezado, parrafos, articulos }) => [
+        encabezado, ...parrafos,
+        ...articulos.flatMap((article) => [article.encabezado, ...article.parrafos]),
+      ]),
     ].filter(Boolean).join("\n"));
   }
   const message = {

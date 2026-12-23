@@ -92,16 +92,44 @@ function classify(publication, html) {
   );
   const relevantText = normalize(substantiveArticles.join(" "));
   if (draft.test(topic)) return null;
-  if (fiscalEvidence) return { ...publication, category: "UFEC y fiscalías especializadas", evidence: fiscalEvidence, vigencia };
+  const disposiciones = extractSections(articles);
+  if (fiscalEvidence) return { ...publication, category: "UFEC y fiscalías especializadas", evidence: fiscalEvidence, vigencia, disposiciones };
 
   const evidence = substantiveArticles.find((line) => cybercrime.test(normalize(line)) || criminalLaw.test(normalize(line)));
   const isMinistryResolution = normalize(publication.issuer) === "ministerio publico";
   for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"]]) {
     if (pattern.test(topic) || (!isMinistryResolution && pattern.test(relevantText))) {
-      return { ...publication, category, evidence: evidence ?? publication.title, vigencia };
+      return { ...publication, category, evidence: evidence ?? publication.title, vigencia, disposiciones };
     }
   }
   return null;
+}
+
+function extractSections(paragraphs) {
+  const sections = [];
+  let section;
+  let quotedArticle;
+  for (const paragraph of paragraphs) {
+    const line = normalize(paragraph);
+    if (/^(?:por tanto\s*:|mando se publique|reg[ií]strese|dado en la casa de gobierno)/i.test(line)) {
+      if (section) break;
+      continue;
+    }
+    if (/^articulo (?:\d+[a-z]?(?:-[a-z])?|unico|primer[oa]?|segund[oa]|tercer[oa]?|cuart[oa]|quint[oa]|sext[oa]|septim[oa]|octav[oa]|noven[oa]|decim[oa](?:\s+\w+)?)(?:\s*[.°º:–-]|\s|$)|^disposicion(?:es)? complementaria(?:s)?\b/i.test(line)) {
+      section = { encabezado: paragraph, parrafos: [], articulos: [] };
+      sections.push(section);
+      quotedArticle = null;
+      continue;
+    }
+    if (!section) continue;
+    if (/^[“"«]\s*articulo\s+\d/i.test(line)) {
+      quotedArticle = { encabezado: paragraph, parrafos: [] };
+      section.articulos.push(quotedArticle);
+      continue;
+    }
+    (quotedArticle ?? section).parrafos.push(paragraph);
+  }
+  return sections;
 }
 
 async function requestHtml(url, options = {}) {
@@ -136,13 +164,12 @@ async function listDay(day, pending) {
 }
 
 function reportFinding(finding) {
-  const summary = finding.evidence;
-  const affected = [...summary.matchAll(/\b(?:incorpor\w+|modific\w+|derog\w+)[^.;]{0,160}?\bart[ií]culo\s+(\d+(?:-[a-z])?)/gi)]
-    .map(([, article]) => article);
+  const object = finding.disposiciones.find(({ encabezado }) =>
+    /^articulo\s+1\s*[.°º:–-]+\s*objeto\b/.test(normalize(encabezado)),
+  );
   return {
     ...finding,
-    resumen: summary,
-    articulos_afectados_detectados: [...new Set(affected)],
+    resumen: object?.parrafos.join(" ") || finding.evidence,
     vigencia: finding.vigencia ?? "Por verificar en el documento oficial",
   };
 }
@@ -242,6 +269,7 @@ async function main() {
   if (autoEmail) {
     for (const queued of await pendingEmails(sql)) {
       const messageId = await sendReport(mail, queued);
+      if (!messageId) continue;
       await markEmailSent(sql, queued.id, messageId);
       console.log(`Correo aceptado por Resend para el reporte ${queued.id}.`);
     }

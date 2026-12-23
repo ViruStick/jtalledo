@@ -5,6 +5,11 @@ on:
     - cron: "0 6,18 * * *"
       timezone: America/Lima
   workflow_dispatch:
+    inputs:
+      verificar:
+        description: "Consultar el 8 de noviembre de 2026 sin guardar ni enviar"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -15,7 +20,7 @@ concurrency:
 
 jobs:
   revisar:
-    if: vars.MONITOREO_AUTOMATICO == 'true'
+    if: vars.MONITOREO_AUTOMATICO == 'true' || (github.event_name == 'workflow_dispatch' && inputs.verificar)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,7 +30,14 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - name: Verificar detección sin guardar ni enviar
+        if: github.event_name == 'workflow_dispatch' && inputs.verificar
+        shell: bash
+        run: |
+          node scripts/monitoreo-el-peruano.mjs --desde 2026-11-08 > "$RUNNER_TEMP/monitoreo-prueba.json"
+          node scripts/verificar-monitoreo.mjs "$RUNNER_TEMP/monitoreo-prueba.json"
       - name: Revisar y enviar los reportes pendientes
+        if: github.event_name == 'schedule' || !inputs.verificar
         run: node scripts/monitoreo-el-peruano.mjs --correo-automatico
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
