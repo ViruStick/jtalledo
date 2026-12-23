@@ -175,7 +175,11 @@ function classify(publication, html) {
   if (!changes.length) return null;
   for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"]]) {
     if (pattern.test(topic) || pattern.test(relevantText)) {
-      return { ...publication, category, evidence: changes[0].encabezado, vigencia,
+      const object = disposiciones.find(({ encabezado }) =>
+        /^articulo\s+(?:1|unico)\s*[.°º:–-]+\s*objeto\b/.test(normalize(encabezado)),
+      );
+      const resumen = object?.parrafos.join(" ");
+      return { ...publication, category, evidence: changes[0].encabezado, vigencia, resumen,
         disposiciones: changes, negritas: sectionFormatting(changes, formatting) };
     }
   }
@@ -251,7 +255,7 @@ async function listDay(day, pending) {
 function reportFinding(finding) {
   return {
     ...finding,
-    resumen: finding.disposiciones.map(({ encabezado }) => encabezado).join("\n"),
+    resumen: finding.resumen || finding.disposiciones.map(({ encabezado }) => encabezado).join("\n"),
     vigencia: finding.vigencia ?? "Por verificar en el documento oficial",
   };
 }

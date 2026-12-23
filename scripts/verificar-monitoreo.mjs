@@ -39,7 +39,10 @@ globalThis.fetch = async (url, options) => {
       }
     }
   }
-  assert.doesNotMatch(payload.html, /Abrir PDF oficial|Ver publicación oficial/);
+  assert.match(decree.resumen, /^El presente decreto legislativo tiene por objeto/i);
+  assert.match(payload.html, /El presente decreto legislativo tiene por objeto modificar los artículos 52/i);
+  assert.match(payload.html, /Ver publicación oficial/);
+  assert.match(payload.html, /Abrir PDF oficial/);
   assert.equal(payload.attachments[0].filename, "Monitoreo-UFEC-2026-11-08.pdf");
   assert.equal(Buffer.from(payload.attachments[0].content, "base64").subarray(0, 5).toString(), "%PDF-");
   return Response.json({ id: "prueba" });

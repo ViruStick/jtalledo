@@ -30,6 +30,17 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (character) => entities[character]);
 }
 
+function officialSource(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" &&
+      ["busquedas.elperuano.pe", "diariooficial.elperuano.pe", "epdoc2.elperuano.pe", "elperuano.pe"].includes(url.hostname)
+      ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 function detailHtml(sections, marks = {}) {
   if (!sections?.length) return "";
   const paragraphs = (lines) => lines.map((line) =>
@@ -52,13 +63,20 @@ function detailHtml(sections, marks = {}) {
 }
 
 function publicationCard(finding) {
+  const source = officialSource(finding.url);
+  const officialPdf = officialSource(finding.pdf);
   return `
     <div style="border:1px solid #cbd5e1;border-radius:12px;padding:18px;margin-bottom:16px;">
       <p style="margin:0 0 8px;font-size:13px;color:#475569;">${escapeHtml(finding.category)} · ${escapeHtml(finding.published)}</p>
       <h2 style="margin:0 0 6px;font-size:19px;line-height:1.35;">${escapeHtml(finding.heading)}</h2>
       <p style="margin:0 0 12px;font-size:13px;color:#475569;">${escapeHtml(finding.issuer)}</p>
       <p style="margin:0 0 12px;font-weight:bold;">${escapeHtml(finding.title)}</p>
+      ${(finding.resumen || finding.evidence || "").split("\n").filter(Boolean).map((line) =>
+        `<p style="margin:0 0 12px;">${escapeHtml(line)}</p>`,
+      ).join("")}
       <p style="margin:0 0 14px;"><strong>Vigencia</strong> · ${escapeHtml(finding.vigencia || "Por verificar en el documento oficial")}</p>
+      ${source ? `<a href="${escapeHtml(source)}" style="display:inline-block;padding:8px 12px;margin:0 8px 8px 0;background:#1d4ed8;color:#ffffff;border-radius:6px;text-decoration:none;">Ver publicación oficial</a>` : ""}
+      ${officialPdf && officialPdf !== source ? `<a href="${escapeHtml(officialPdf)}" style="display:inline-block;padding:8px 0;color:#1d4ed8;">Abrir PDF oficial</a>` : ""}
       ${detailHtml(finding.disposiciones, finding.negritas)}
     </div>`;
 }
@@ -93,7 +111,9 @@ export async function sendReport(config, report, { test = false } = {}) {
       finding.heading,
       `${finding.published} | ${finding.issuer} | ${finding.category}`,
       finding.title,
+      finding.resumen || finding.evidence,
       `Vigencia: ${finding.vigencia || "Por verificar en el documento oficial"}`,
+      officialSource(finding.url),
       ...(finding.disposiciones ?? []).flatMap(({ encabezado, parrafos, articulos }) => [
         encabezado, ...parrafos,
         ...articulos.flatMap((article) => [article.encabezado, ...article.parrafos]),
@@ -103,7 +123,7 @@ export async function sendReport(config, report, { test = false } = {}) {
   const message = {
     from: config.from,
     to: [recipient],
-    subject: `${test ? "[PRUEBA] " : ""}Monitoreo normativo penal y ciberdelincuencia - ${datos.hasta}`,
+    subject: `${test ? "[PRUEBA] " : ""}Monitoreo normativo penal y ciberdelincuencia - ${datos.hasta}${test ? ` · ${randomUUID().slice(0, 8)}` : ""}`,
     html: reportHtml({ date: datos.hasta, test, cards, pendingCount: datos.pendientes?.length ?? 0 }),
     text: [
       test ? "Correo de prueba con publicaciones de una revisión histórica." : "Novedades verificadas en El Peruano.",
