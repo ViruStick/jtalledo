@@ -30,6 +30,10 @@ jobs:
           node-version: 24
       - uses: pnpm/action-setup@v4
       - run: pnpm install --frozen-lockfile
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install reportlab==4.4.4
       - name: Verificar detección sin guardar ni enviar
         if: github.event_name == 'workflow_dispatch' && inputs.verificar
         shell: bash

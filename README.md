@@ -75,6 +75,7 @@ MONITOREO_FROM="Monitoreo UFEC <alertas@avisos.jtalledo.com>"
 
 ```powershell
 npm run monitoreo:correo:prueba
+npm run monitoreo:correo:prueba -- --desde 2026-11-08
 ```
 
 Se envía el último reporte con hallazgos guardado en Neon a
@@ -88,9 +89,10 @@ El workflow debe estar en la rama predeterminada. Con `MONITOREO_AUTOMATICO=true
 el trabajo queda habilitado. GitHub puede retrasar una ejecución programada.
 
 Las revisiones con hallazgos nuevos dejan el correo pendiente en Neon hasta
-que Resend lo acepta. Los reportes incluyen los enlaces oficiales y adjuntan los
-PDF que se pueden descargar y caben en el correo. Los anexos que figuran como
-archivos separados requieren extracción adicional.
+que Resend lo acepta. El correo adjunta un PDF del reporte con las disposiciones
+pertinentes y las negritas del visor oficial. Para generar el PDF localmente,
+instala ReportLab (`python -m pip install reportlab==4.4.4`). Si tu ejecutable
+de Python tiene otra ruta, configura `MONITOREO_PYTHON` en `.env.local`.
 
 ## Learn More
 

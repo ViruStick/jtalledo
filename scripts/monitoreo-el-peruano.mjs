@@ -16,9 +16,9 @@ const criminalLaw = /\b(?:codigo (?:procesal penal|penal|de ejecucion penal)|leg
 const draft = /\b(?:proyecto de ley|proyecto de decreto|proyecto de reglamento|anteproyecto|propuesta normativa)\b/;
 const dayMs = 86_400_000;
 
-function plain(html) {
+function plain(html, trim = true) {
   const entities = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ordm: "º", deg: "°", ndash: "–", mdash: "—" };
-  return html
+  const value = html
     .replace(/<br\b[^>]*>/gi, " ")
     .replace(/<[^>]*>/g, "")
     .replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (entity, code) => {
@@ -28,11 +28,64 @@ function plain(html) {
         : Number(code.slice(1));
       return point <= 0x10ffff ? String.fromCodePoint(point) : entity;
     })
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/\s+/g, " ");
+  return trim ? value.trim() : value;
 }
 
 const normalize = (value) => value.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
+const amendment = /\b(?:modificacion|incorporacion|derogacion|sustitucion|supresion|adicion)\s+(?:de\b|del\b|al\b)|\b(?:modifican?|incorporan?|derogan?|sustituyen?|suprimen?|adicionan?)\s+(?:(?:el|la|los|las|un|una)\s+)?(?:articulos?|numerales?|literales?|parrafos?|incisos?|disposiciones?|capitulos?|titulos?)\b/;
+
+function boldStyles(html) {
+  const styles = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)];
+  return new Set(styles.flatMap(([, css]) =>
+    [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, selector, declarations]) =>
+      /font-weight\s*:\s*(?:bold|[6-9]00)\b/i.test(declarations)
+        ? selector.split(",").flatMap((part) => {
+          const name = part.trim().match(/^(?:span|p|li|h[1-6])?\.([\w-]+)$/i)?.[1];
+          return name ? [name] : [];
+        })
+        : [],
+    ),
+  ));
+}
+
+function textRuns(markup, styles, initialBold) {
+  const stack = [];
+  const runs = [];
+  let space = false;
+  for (const token of markup.match(/<[^>]+>|[^<]+/g) ?? []) {
+    if (/^<br\b/i.test(token)) {
+      space = true;
+    } else if (token.startsWith("</")) {
+      const tag = token.match(/^<\/([\w-]+)/)?.[1]?.toLowerCase();
+      const index = stack.findLastIndex((entry) => entry.tag === tag);
+      if (index >= 0) stack.length = index;
+    } else if (token.startsWith("<")) {
+      const tag = token.match(/^<([\w-]+)/)?.[1]?.toLowerCase();
+      if (tag && !/\/>$/.test(token) && !["img", "hr", "wbr"].includes(tag)) {
+        stack.push({ tag, bold: isBold(token, styles) });
+      }
+    } else {
+      const text = plain(token, false);
+      if (text.trim()) {
+        const bold = initialBold || stack.some((entry) => entry.bold);
+        const value = (runs.length && (space || text.startsWith(" ")) ? " " : "") + text.trim();
+        const last = runs.at(-1);
+        if (last?.bold === bold) last.text += value;
+        else runs.push({ text: value, bold });
+      }
+      space = text.endsWith(" ");
+    }
+  }
+  return runs;
+}
+
+function isBold(tag, styles) {
+  const classes = tag.match(/\bclass\s*=\s*["']([^"']*)/i)?.[1].split(/\s+/) ?? [];
+  return /^<(?:b|strong)(?:\s|>)/i.test(tag) ||
+    /\bstyle\s*=\s*["'][^"']*font-weight\s*:\s*(?:bold|[6-9]00)\b/i.test(tag) ||
+    classes.some((name) => styles.has(name));
+}
 
 function parseIndex(html, date, pending) {
   const cards = [...html.matchAll(/<article\b[^>]*>([\s\S]*?)<\/article>/gi)];
@@ -74,9 +127,15 @@ function classify(publication, html) {
   if (!body?.includes(`id="x${publication.id}"`)) {
     throw new Error("El visor no devolvió el cuerpo oficial de esta publicación");
   }
-  const paragraphs = [...body.matchAll(/<(p|li|h[1-6])\b[^>]*>([\s\S]*?)<\/\1>/gi)]
-    .map(([, , content]) => plain(content))
-    .filter(Boolean);
+  const styles = boldStyles(html);
+  const formatting = new Map();
+  const paragraphs = [...body.matchAll(/(<(p|li|h[1-6])\b[^>]*>)([\s\S]*?)<\/\2>/gi)]
+    .map(([, tag, , content]) => {
+      const runs = textRuns(content, styles, isBold(tag, styles));
+      const text = runs.map((run) => run.text).join("");
+      if (runs.some((run) => run.bold)) formatting.set(text, runs);
+      return text;
+    }).filter(Boolean);
   if (!paragraphs.length) throw new Error("El visor no contiene texto verificable");
 
   const operativeStart = paragraphs.findIndex((line) => /^(?:se resuelve|se decreta)\s*:/i.test(line));
@@ -104,16 +163,31 @@ function classify(publication, html) {
       category: "UFEC y fiscalías especializadas",
       evidence: relevantSections[0].encabezado,
       disposiciones: relevantSections,
+      negritas: sectionFormatting(relevantSections, formatting),
     };
   }
 
-  const evidence = substantiveArticles.find((line) => cybercrime.test(normalize(line)) || criminalLaw.test(normalize(line)));
+  const changes = disposiciones.filter(({ encabezado, parrafos }) => {
+    const heading = normalize(encabezado);
+    return /^disposicion(?:es)? complementaria(?:s)? (?:modificatoria|derogatoria|incorporatoria)\w*/.test(heading) ||
+      amendment.test(heading) || parrafos.some((line) => /^(?:se\s+)?(?:modific|incorpor|derog|sustitu|suprim|adicion)/.test(normalize(line)) && amendment.test(normalize(line)));
+  });
+  if (!changes.length) return null;
   for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"]]) {
     if (pattern.test(topic) || pattern.test(relevantText)) {
-      return { ...publication, category, evidence: evidence ?? publication.title, vigencia, disposiciones };
+      return { ...publication, category, evidence: changes[0].encabezado, vigencia,
+        disposiciones: changes, negritas: sectionFormatting(changes, formatting) };
     }
   }
   return null;
+}
+
+function sectionFormatting(sections, formatting) {
+  const lines = sections.flatMap(({ encabezado, parrafos, articulos }) => [
+    encabezado, ...parrafos, ...articulos.flatMap((article) => [article.encabezado, ...article.parrafos]),
+  ]);
+  return Object.fromEntries(lines.filter((line) => formatting.has(line))
+    .map((line) => [line, formatting.get(line)]));
 }
 
 function extractSections(paragraphs) {
@@ -175,12 +249,9 @@ async function listDay(day, pending) {
 }
 
 function reportFinding(finding) {
-  const object = finding.disposiciones.find(({ encabezado }) =>
-    /^articulo\s+1\s*[.°º:–-]+\s*objeto\b/.test(normalize(encabezado)),
-  );
   return {
     ...finding,
-    resumen: object?.parrafos.join(" ") || finding.evidence,
+    resumen: finding.disposiciones.map(({ encabezado }) => encabezado).join("\n"),
     vigencia: finding.vigencia ?? "Por verificar en el documento oficial",
   };
 }
@@ -206,10 +277,18 @@ async function main() {
   const start = values.desde ? parseDate(values.desde) : values.hasta ? end : end - dayMs;
   if (end < start || end - start >= 7 * dayMs) throw new Error("Indica un intervalo de hasta siete días.");
 
-  const sql = values.guardar || values.historial || mail ? await openHistory() : null;
-  if (testEmail) {
+  const datedTest = testEmail && (values.desde || values.hasta);
+  const sql = !datedTest && (values.guardar || values.historial || mail) ? await openHistory() : null;
+  if (testEmail && !datedTest) {
     const report = await latestReportWithFindings(sql);
     if (!report) throw new Error("Todavía no hay un reporte con hallazgos en Neon.");
+    const findings = await Promise.all(report.datos.hallazgos.map(async (item) => {
+      const html = await requestHtml(`${GAZETTE}/api/visor_html/${item.id}`);
+      const finding = classify(item, html);
+      return finding && reportFinding(finding);
+    }));
+    report.datos.hallazgos = findings.filter(Boolean);
+    if (!report.datos.hallazgos.length) throw new Error("El reporte histórico no tiene disposiciones pertinentes con el filtro actual.");
     const messageId = await sendReport(mail, report, { test: true });
     console.log(JSON.stringify({ id_reporte: report.id, correo_prueba_id: messageId }));
     return;
@@ -276,6 +355,12 @@ async function main() {
   const result = sql
     ? await saveReport(sql, startedAt, [...scans].map(([fecha, pendientes]) => ({ fecha, pendientes })), report)
     : report;
+  if (datedTest) {
+    if (!report.hallazgos.length) throw new Error("No hay hallazgos para enviar en la fecha indicada.");
+    const messageId = await sendReport(mail, { id: "prueba-fecha", datos: report }, { test: true });
+    console.log(JSON.stringify({ fecha: report.hasta, correo_prueba_id: messageId }));
+    return;
+  }
   console.log(JSON.stringify(result, null, 2));
   if (autoEmail) {
     for (const queued of await pendingEmails(sql)) {
