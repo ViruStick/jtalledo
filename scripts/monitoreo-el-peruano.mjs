@@ -8,8 +8,9 @@ import { emailConfig, sendReport } from "./monitoreo-correo.mjs";
 
 const INDEX = "https://diariooficial.elperuano.pe/Normas/Filtro";
 const GAZETTE = "https://busquedas.elperuano.pe";
-const fiscalOffice = /\bufec\b|\b(?:unidad fiscal|fiscalias?|despachos? fiscales?)\b.{0,180}\b(?:ciberdelincuencia|delitos informaticos)\b/;
-const fiscalAction = /\b(?:nombr\w+|design\w+|destac\w+|conclu\w+|ces\w+|crea\w+|prorrog\w+|conver\w+|modific\w+|competencia)\b/;
+const fiscalOffice = /\bufec\b|\b(?:unidad fiscal|fiscalias?|despachos? fiscales?|coordinacion(?: nacional)?)\b[^.;]{0,180}\b(?:ciber\s*delincuencia|delitos informaticos)\b/;
+const fiscalAction = /\b(?:nombr\w+|design\w+|destac\w+|conclu\w+|ces[ea]\w*|crea\w+|prorrog\w+|conver\w+|modific\w+|competencia|asign\w+|encarg\w+|traslad\w+|incorpor\w+|adscri\w+|aprueb\w+|aproba\w+|reorganiz\w+|implement\w+|conform\w+)\b/;
+const fiscalIssuer = /\b(?:ministerio publico|fiscalia de la nacion)\b/;
 const cybercrime = /\b(?:ciberdelincuencia|ciberseguridad|delitos? informaticos?|evidencia digital|informatica forense|convenio de budapest|ley (?:n\W*\s*)?30096)\b/;
 const criminalLaw = /\b(?:codigo (?:procesal penal|penal|de ejecucion penal)|legislacion penal|ley penal|investigacion penal|cooperacion judicial internacional|medidas limitativas de derechos|levantamiento del secreto (?:bancario|de las comunicaciones))\b/;
 const draft = /\b(?:proyecto de ley|proyecto de decreto|proyecto de reglamento|anteproyecto|propuesta normativa)\b/;
@@ -62,7 +63,7 @@ function parseIndex(html, date, pending) {
 function candidate({ issuer, heading, title }) {
   const subject = normalize(title);
   return !draft.test(subject) && (
-    normalize(issuer) === "ministerio publico" ||
+    fiscalIssuer.test(normalize(issuer)) || /-mp-fn\b/.test(normalize(heading)) ||
     /^(?:ley|decreto legislativo|resolucion legislativa|fe de erratas)\b/.test(normalize(heading)) ||
     fiscalOffice.test(subject) || cybercrime.test(subject) || criminalLaw.test(subject)
   );
@@ -81,11 +82,6 @@ function classify(publication, html) {
   const operativeStart = paragraphs.findIndex((line) => /^(?:se resuelve|se decreta)\s*:/i.test(line));
   const articles = paragraphs.slice(operativeStart + 1);
   const substantiveArticles = articles.filter((line) => /^articulo\b|^art[.]?\s+\d/i.test(normalize(line)));
-  const fiscalEvidence = substantiveArticles.find((line) => {
-    const subject = normalize(line.replace(/^\s*art[ií]culo\s+[\w.°º-]+[.\-–:]*\s*/iu, ""));
-    return !/^(?:disponer la notificacion|hacer de conocimiento|poner en conocimiento|notificar)\b/.test(subject)
-      && fiscalOffice.test(subject) && fiscalAction.test(subject);
-  });
   const topic = normalize(publication.title);
   const vigencia = paragraphs.find((line) =>
     /\b(?:entra(?:ra)? en vigen(?:cia|or)|rige a partir|surte efectos a partir)\b/.test(normalize(line)),
@@ -93,12 +89,27 @@ function classify(publication, html) {
   const relevantText = normalize(substantiveArticles.join(" "));
   if (draft.test(topic)) return null;
   const disposiciones = extractSections(articles);
-  if (fiscalEvidence) return { ...publication, category: "UFEC y fiscalías especializadas", evidence: fiscalEvidence, vigencia, disposiciones };
+  const isMinistryResolution = fiscalIssuer.test(normalize(publication.issuer)) ||
+    /\bresolucion\b.*-mp-fn\b/.test(normalize(publication.heading));
+  if (isMinistryResolution) {
+    const relevantSections = disposiciones.filter(({ encabezado, parrafos }) => {
+      const decision = normalize([encabezado, ...parrafos].join(" "))
+        .replace(/^articulo\s+[^.:\-–]+[.:\-–]+\s*/i, "");
+      const notice = /^(?:dispon\w* (?:la notificacion|que se notifique)|hac\w* (?:de conocimiento|conocer)|pon\w* en conocimiento|notifi\w*|comuniqu\w*|comunicar|remitir)\b/;
+      return !notice.test(decision) && fiscalOffice.test(decision) && fiscalAction.test(decision);
+    });
+    if (!relevantSections.length) return null;
+    return {
+      ...publication,
+      category: "UFEC y fiscalías especializadas",
+      evidence: relevantSections[0].encabezado,
+      disposiciones: relevantSections,
+    };
+  }
 
   const evidence = substantiveArticles.find((line) => cybercrime.test(normalize(line)) || criminalLaw.test(normalize(line)));
-  const isMinistryResolution = normalize(publication.issuer) === "ministerio publico";
   for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"]]) {
-    if (pattern.test(topic) || (!isMinistryResolution && pattern.test(relevantText))) {
+    if (pattern.test(topic) || pattern.test(relevantText)) {
       return { ...publication, category, evidence: evidence ?? publication.title, vigencia, disposiciones };
     }
   }
