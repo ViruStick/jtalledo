@@ -33,6 +33,14 @@ export async function openHistory() {
   return sql;
 }
 
+export async function lastCompleteDay(sql) {
+  const [row] = await sql`
+    SELECT max(datos->>'hasta') AS fecha FROM monitoreo_el_peruano_reportes
+    WHERE datos->>'estado' = 'completo' AND datos ? 'correo_pendiente'
+  `;
+  return row.fecha;
+}
+
 export function getPendingDays(sql) {
   return sql`
     SELECT fecha::text AS fecha, pendientes FROM monitoreo_el_peruano_dias

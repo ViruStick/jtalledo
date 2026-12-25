@@ -2,7 +2,7 @@ name: Monitoreo de El Peruano
 
 on:
   schedule:
-    - cron: "0 6,18 * * *"
+    - cron: "10 6,18 * * *"
       timezone: America/Lima
   workflow_dispatch:
     inputs:

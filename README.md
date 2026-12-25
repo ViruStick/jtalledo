@@ -82,7 +82,7 @@ Se envía el último reporte con hallazgos guardado en Neon a
 `jesus9124.code@gmail.com`, con asunto marcado como prueba. Este comando no cambia
 el estado del reporte histórico.
 
-El workflow de GitHub Actions programa las revisiones a las 06:00 y 18:00
+El workflow de GitHub Actions programa las revisiones a las 06:10 y 18:10
 en `America/Lima`. Después de confirmar la prueba, configura los secretos
 `DATABASE_URL` y `RESEND_API_KEY` y la variable `MONITOREO_FROM` en el repositorio.
 El workflow debe estar en la rama predeterminada. Con `MONITOREO_AUTOMATICO=true`

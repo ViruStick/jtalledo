@@ -2,7 +2,7 @@ import { parseArgs } from "node:util";
 import { setTimeout as delay } from "node:timers/promises";
 import {
   getPendingDays, latestReportWithFindings, listReports, markEmailSent,
-  openHistory, pendingEmails, saveReport,
+  openHistory, pendingEmails, saveReport, lastCompleteDay,
 } from "./monitoreo-neon.mjs";
 import { emailConfig, sendReport } from "./monitoreo-correo.mjs";
 
@@ -113,12 +113,14 @@ function parseIndex(html, date, pending) {
   });
 }
 
+const telecom = /\b(?:trazabilidad|numeracion|identificador|conservacion de datos|registro de comunicaciones)\b.*\b(?:llamadas|mensajes de texto|telecomunicaciones|comunicaciones)|\b(?:llamadas|mensajes de texto|telecomunicaciones)\b.*\b(?:trazabilidad|numeracion|identificador|conservacion de datos)\b/;
+
 function candidate({ issuer, heading, title }) {
   const subject = normalize(title);
   return !draft.test(subject) && (
     fiscalIssuer.test(normalize(issuer)) || /-mp-fn\b/.test(normalize(heading)) ||
     /^(?:ley|decreto legislativo|resolucion legislativa|fe de erratas)\b/.test(normalize(heading)) ||
-    fiscalOffice.test(subject) || cybercrime.test(subject) || criminalLaw.test(subject)
+    fiscalOffice.test(subject) || cybercrime.test(subject) || criminalLaw.test(subject) || telecom.test(subject)
   );
 }
 
@@ -167,13 +169,27 @@ function classify(publication, html) {
     };
   }
 
+  if (telecom.test(topic) && /\baprueba el reglamento\b/.test(topic)) {
+    const start = paragraphs.findIndex((line) => /^articulo 1[.:\-– ]+objeto\b/.test(normalize(line)));
+    if (start < 0) throw new Error("Reglamento pendiente de revisión en el PDF oficial");
+    const rules = extractSections(paragraphs.slice(start)).filter(({ encabezado }) =>
+      /^articulo \d+[.:\-– ]+.*(?:numeracion|identificador|bloqueo|reporte de informacion|conservacion de la informacion|trazabilidad)/.test(normalize(encabezado)),
+    );
+    if (!rules.length) throw new Error("No se identificaron los artículos del reglamento");
+    return {
+      ...publication, category: "Telecomunicaciones · Nuevo reglamento",
+      evidence: rules[0].encabezado, disposiciones: rules,
+      negritas: sectionFormatting(rules, formatting),
+      resumen: rules.map(({ encabezado }) => encabezado).join("\n"),
+    };
+  }
   const changes = disposiciones.filter(({ encabezado, parrafos }) => {
     const heading = normalize(encabezado);
     return /^disposicion(?:es)? complementaria(?:s)? (?:modificatoria|derogatoria|incorporatoria)\w*/.test(heading) ||
       amendment.test(heading) || parrafos.some((line) => /^(?:se\s+)?(?:modific|incorpor|derog|sustitu|suprim|adicion)/.test(normalize(line)) && amendment.test(normalize(line)));
   });
   if (!changes.length) return null;
-  for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"]]) {
+  for (const [pattern, category] of [[cybercrime, "Ciberdelincuencia"], [criminalLaw, "Normativa penal y procesal penal"], [telecom, "Telecomunicaciones"]]) {
     if (pattern.test(topic) || pattern.test(relevantText)) {
       const object = disposiciones.find(({ encabezado }) =>
         /^articulo\s+(?:1|unico)\s*[.°º:–-]+\s*objeto\b/.test(normalize(encabezado)),
@@ -278,7 +294,7 @@ async function main() {
   const startedAt = new Date().toISOString();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Lima" }).format(new Date());
   const end = parseDate(values.hasta ?? values.desde ?? today);
-  const start = values.desde ? parseDate(values.desde) : values.hasta ? end : end - dayMs;
+  let start = values.desde ? parseDate(values.desde) : values.hasta ? end : end - dayMs;
   if (end < start || end - start >= 7 * dayMs) throw new Error("Indica un intervalo de hasta siete días.");
 
   const datedTest = testEmail && (values.desde || values.hasta);
@@ -302,7 +318,12 @@ async function main() {
     return;
   }
 
-  const retryDays = sql ? await getPendingDays(sql) : [];
+  const retryDays = sql && !values.desde && !values.hasta ? await getPendingDays(sql) : [];
+  const lastComplete = autoEmail && !values.desde && !values.hasta ? await lastCompleteDay(sql) : null;
+  if (lastComplete) start = Math.min(start, parseDate(lastComplete));
+  else if (autoEmail && retryDays.length) {
+    start = Math.min(start, ...retryDays.map(({ fecha }) => parseDate(fecha)));
+  }
   const retryDates = retryDays.map(({ fecha }) => fecha);
   const days = new Set(retryDates.map(parseDate));
   for (let day = start; day <= end; day += dayMs) days.add(day);
